@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+  font: 100%/1.65 "Source Sans 3", system-ui, sans-serif;
+  color: #142f38;
+  background: #fafaf5;
+  --accent: #00665a;
+  --line: #c3ceca;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header, main { width: min(100% - 2.5rem, 51rem); margin-inline: auto; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: 1rem 0; border-bottom: 2px solid var(--accent); }
+header strong { letter-spacing: .02em; }
+header span { color: #699592; margin-inline: .3rem; }
+nav { display: flex; gap: 1.25rem; }
+a { color: var(--accent); text-underline-offset: .2em; }
+main { padding-block: 3.5rem 4rem; }
+h1, h2, h3 { line-height: 1.14; }
+h1, h2 { font-family: "STIX Two Text", Georgia, serif; font-weight: 500; }
+h1 { max-width: 15ch; font-size: clamp(2.8rem, 6vw, 4.4rem); letter-spacing: -.045em; margin: 0; }
+h2 { font-size: clamp(1.85rem, 4vw, 2.6rem); margin: 0 0 1rem; }
+h3 { margin-top: 2rem; }
+.lead { max-width: 62ch; font-size: 1.15rem; margin: 1.3rem 0 2rem; }
+.label, form label, caption { font-weight: 650; text-align: left; }
+.label { margin-bottom: .35rem; }
+.base, pre { display: block; padding: 1rem 1.2rem; background: #eaf0ec; border-left: 3px solid var(--accent); }
+.base, td, li { overflow-wrap: anywhere; }
+pre { overflow-x: auto; }
+code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .91em; }
+section { border-top: 1px solid var(--line); padding-top: 2rem; margin-top: 2.5rem; }
+.route { display: flex; align-items: center; gap: .7rem; }
+.route b { background: #d8eae0; color: #094b40; font-size: .79rem; letter-spacing: .04em; padding: .12rem .5rem; border-radius: .2rem; }
+form { margin: 1.6rem 0; }
+form div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem; }
+input, button { font: inherit; padding: .45rem .85rem; border: 1px solid #617873; border-radius: .25rem; }
+input { width: min(18rem, 100%); }
+button { cursor: pointer; background: var(--accent); color: white; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+caption { margin-bottom: .45rem; }
+td, th { text-align: left; padding: .55rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead { background: #eaf0ec; }
+ul { padding-left: 1.4rem; }
+li + li { margin-top: .5rem; }
+.skip { position: absolute; left: -200vw; }
+.skip:focus { left: .5rem; top: .5rem; padding: .4rem; background: white; }
+:focus-visible { outline: 3px solid #9e5a00; outline-offset: 3px; }

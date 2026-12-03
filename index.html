@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Look up California city sales and use tax rates from CDTFA. Public API endpoints, examples, county fallbacks and data freshness.">
+  <title>California tax rates API · SBAOR</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to reference</a>
+  <header>
+    <strong>SBAOR <span>/</span> API reference</strong>
+    <nav aria-label="On this page"><a href="#rate">Rate lookup</a><a href="#county">ZIP lookup</a><a href="#errors">Errors</a></nav>
+  </header>
+  <main id="main">
+    <h1>California sales and use tax rates</h1>
+    <p class="lead">Look up the combined CDTFA rate for a named California city. The API returns JSON and accepts public requests without an API key.</p>
+    <p class="label">Base URL</p>
+    <code class="base">https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates</code>
+
+    <section id="rate">
+      <h2>City rate lookup</h2>
+      <p class="route"><b>GET</b> <code>/v1/rate</code></p>
+      <form method="get" action="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate">
+        <label for="city">Try a city</label>
+        <div><input id="city" name="city" value="Oakland" maxlength="100" required><button type="submit">Get JSON</button></div>
+      </form>
+      <table>
+        <caption>Query parameters</caption>
+        <thead><tr><th>Parameter</th><th>Accepted value</th></tr></thead>
+        <tbody>
+          <tr><th><code>city</code></th><td>Required. City or community name, such as <code>Oakland</code> or <code>Castro Valley</code>.</td></tr>
+          <tr><th><code>county</code></th><td>Optional. County name, with or without the “County” suffix.</td></tr>
+          <tr><th><code>zip</code></th><td>Optional. Five digits or ZIP+4, such as <code>94546</code> or <code>90292-5123</code>.</td></tr>
+        </tbody>
+      </table>
+      <h3>Reading the response</h3>
+      <p>The numeric <code>rate</code> is a decimal fraction. A response of <code>0.1075</code> means <strong>10.75%</strong>. This excerpt shows an incorporated city match.</p>
+      <pre><code>{
+  "rate": 0.1075,
+  "matchType": "city",
+  "resolvedCounty": "ALAMEDA"
+}</code></pre>
+      <p>A direct city match wins. If several jurisdictions share a city name, county and ZIP can help identify it. For an unrecognized city name, a valid county or ZIP requests the base county rate. This also applies to misspellings. An explicit county takes precedence when both hints resolve.</p>
+      <ul>
+        <li><code>city</code> identifies an incorporated city.</li>
+        <li><code>county-unincorporated</code> identifies the base rate for the supplied county. <a href="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate?city=Castro%20Valley&amp;county=Alameda">Try Castro Valley with Alameda County</a>.</li>
+        <li><code>zip-county-unincorporated</code> identifies the base rate for the county inferred from the ZIP. <a href="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate?city=Marina%20del%20Rey&amp;zip=90292-5123">Try Marina del Rey with ZIP+4</a>.</li>
+        <li><code>consolidated-city-county</code> identifies a fallback to San Francisco’s consolidated city-county rate.</li>
+      </ul>
+      <p>Each entry in <code>records</code> includes the city, county, jurisdiction, rate and its start date. County fallbacks are estimates. A mailing address can cross a city or special-district boundary. For an address-specific rate, use <a href="https://maps.cdtfa.ca.gov/">CDTFA’s address lookup</a>.</p>
+    </section>
+
+    <section id="county">
+      <h2>ZIP to county</h2>
+      <p class="route"><b>GET</b> <code>/v1/county?zip=94546</code></p>
+      <p>Supply a five-digit ZIP or ZIP+4 to look up its California county. A ZIP spanning counties maps to the county with the largest land overlap in the 2020 Census ZCTA crosswalk. Some ZIPs, including PO-box ZIPs, have no mapping. <a href="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/county?zip=94546">Run this request</a>.</p>
+      <pre><code>{"zip":"94546","county":"ALAMEDA"}</code></pre>
+    </section>
+
+    <section id="freshness">
+      <h2>Data freshness</h2>
+      <p><code>effectiveDate</code> identifies the statewide release. <code>fetchedAt</code> records the download time, and <code>expiresAt</code> is the next scheduled cache expiry. The API revalidates on demand after 12 hours by default or at the start of a new California quarter, whichever comes first.</p>
+      <p>Check <code>stale</code> before using a rate. During a CDTFA outage the API can return a saved snapshot with <code>stale: true</code>. The <code>source</code> field identifies a network fetch (<code>network</code>), an instance snapshot (<code>disk</code>) or the deployment snapshot (<code>bundled</code>). <a href="https://services6.arcgis.com/snwvZ3EmaoXJiugR/arcgis/rest/services/California_Sales_and_Use_Tax_Rates/FeatureServer/1">View the CDTFA dataset</a>.</p>
+    </section>
+
+    <section id="errors">
+      <h2>Errors and limits</h2>
+      <p>Both endpoints support GET, HEAD and OPTIONS. Send each query parameter once and omit the request body. Errors return JSON with an <code>error</code> message.</p>
+      <table>
+        <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><th>400</th><td>Missing, invalid, unknown or repeated parameter, or a request body.</td></tr>
+          <tr><th>404</th><td>Unknown route, unmatched city, or missing county mapping.</td></tr>
+          <tr><th>405</th><td>Unsupported HTTP method.</td></tr>
+          <tr><th>409</th><td>Ambiguous jurisdiction. Supply a county or verify the address with CDTFA.</td></tr>
+          <tr><th>414</th><td>Request URL exceeds 1,024 characters.</td></tr>
+          <tr><th>429</th><td>Shared request limit reached. Retry after the delay in <code>Retry-After</code>.</td></tr>
+          <tr><th>503</th><td>Tax data is temporarily unavailable. Honor <code>Retry-After</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
