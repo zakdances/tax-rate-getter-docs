@@ -31,11 +31,18 @@ section { border-top: 1px solid var(--line); padding-top: 2rem; margin-top: 2.5r
 .route { display: flex; align-items: center; gap: .7rem; }
 .route b { background: #d8eae0; color: #094b40; font-size: .79rem; letter-spacing: .04em; padding: .12rem .5rem; border-radius: .2rem; }
 form { margin: 1.6rem 0; }
-form fieldset { display: flex; flex-wrap: wrap; gap: .75rem 1rem; min-width: 0; margin: .75rem 0; padding: 0; border: 0; }
-form fieldset:disabled { display: none; }
-form fieldset label { max-width: 100%; }
+.lookup-fields, #location-hints { display: grid; gap: .85rem 1rem; }
+.lookup-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1rem; }
+#location-hints { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; margin: 0; padding: 0; border: 0; }
+#location-hints:disabled { display: none; }
+.lookup-fields label { min-width: 0; }
+.lookup-fields label span { font-weight: 400; }
+@media (max-width: 43rem) {
+  .lookup-fields, #location-hints { grid-template-columns: minmax(0, 1fr); }
+  #location-hints { grid-column: auto; }
+}
 input, button { font: inherit; padding: .45rem .85rem; border: 1px solid #617873; border-radius: .25rem; }
-input { display: block; width: min(18rem, 100%); margin-top: .25rem; font-weight: 400; }
+.lookup-fields input { display: block; width: 100%; margin-top: .25rem; font-weight: 400; }
 button { cursor: pointer; background: var(--accent); color: white; }
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 caption { margin-bottom: .45rem; }
