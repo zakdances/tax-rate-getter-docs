@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Look up California city sales and use tax rates from CDTFA. Public API endpoints, examples, county fallbacks and data freshness.">
   <title>California tax rates API · SBAOR</title>
-  <link rel="stylesheet" href="style.css?v=0e0b28ba6d">
+  <link rel="stylesheet" href="style.css?v=83b13c5eb7">
 </head>
 <body>
   <a class="skip" href="#main">Skip to reference</a>
@@ -23,20 +23,24 @@
       <h2>City rate lookup</h2>
       <p class="route"><b>GET</b> <code>/v1/rate</code></p>
       <form id="city-lookup" method="get" action="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate">
-        <div class="lookup-fields">
-          <label for="city">Try one or more cities
-            <input id="city" name="city" value="Oakland" maxlength="1024" aria-describedby="city-help" required>
-          </label>
-          <fieldset id="location-hints" aria-label="Optional location details" disabled>
-            <label>County <span>(optional)</span>
-              <input name="county" placeholder="Alameda County" maxlength="100">
-            </label>
-            <label>ZIP <span>(optional)</span>
-              <input name="zip" placeholder="94546 or 90292-5123" maxlength="10">
-            </label>
+        <div id="locations">
+          <fieldset class="location" aria-label="Location 1">
+            <div class="lookup-fields">
+              <label>City
+                <input name="city" value="Oakland" maxlength="1024" aria-describedby="city-help" required>
+              </label>
+              <label>County <span>(optional)</span>
+                <input name="county" placeholder="Alameda County" maxlength="100" disabled>
+              </label>
+              <label>ZIP <span>(optional)</span>
+                <input name="zip" placeholder="94546 or 90292-5123" maxlength="10" disabled>
+              </label>
+            </div>
+            <button class="remove-location" type="button" hidden>Remove city</button>
           </fieldset>
         </div>
-        <p id="city-help">Separate up to 20 city names with commas. A county or ZIP applies to every city in the request.</p>
+        <p id="city-help">Add a row for each city. Cities that share the same hints can go in one row, separated by commas. Limit 20 cities per request.</p>
+        <button type="button" id="add-city" hidden>Add city</button>
         <button type="submit">Get JSON</button>
         <p id="request-preview" hidden>
           <strong>Request URL</strong>
@@ -50,6 +54,7 @@
           <tr><th><code>city</code></th><td>Required. Supply a city or community name. For multiple cities, repeat the parameter or separate names with commas.</td></tr>
           <tr><th><code>county</code></th><td>Optional. County name, with or without the “County” suffix.</td></tr>
           <tr><th><code>zip</code></th><td>Optional. Five digits or ZIP+4, such as <code>94546</code> or <code>90292-5123</code>.</td></tr>
+          <tr><th><code>county.N</code>, <code>zip.N</code></th><td>Optional hints for city number N in request order, starting at 1. Count each comma-separated name individually.</td></tr>
         </tbody>
       </table>
       <h3>Reading the response</h3>
@@ -61,7 +66,8 @@
 }</code></pre>
       <h3>Multiple cities</h3>
       <p><a href="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate?city=Oakland&amp;city=Sacramento">Look up Oakland and Sacramento together</a> with <code>?city=Oakland&amp;city=Sacramento</code> or <code>?city=Oakland,Sacramento</code>.</p>
-      <p>For two or more names, a valid request returns HTTP 200 and a <code>results</code> array in request order, including duplicates. Each item includes the requested <code>city</code> and its <code>status</code>. A successful item has status 200 and the usual rate fields. An unmatched or ambiguous city has status 404 or 409 and an <code>error</code> message. Freshness fields appear once for the batch. Use separate requests when cities need different county or ZIP hints.</p>
+      <p>For different hints in the same batch, use <code>county.1=Alameda</code> for the first city and <code>zip.2=90292</code> for the second. Unnumbered county and ZIP values are shared defaults. A city with either numbered hint uses only its own hints. <a href="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate?city=Castro+Valley&amp;county.1=Alameda&amp;city=Marina+del+Rey&amp;zip.2=90292">Try Castro Valley by county and Marina del Rey by ZIP</a>.</p>
+      <p>For two or more names, a valid request returns HTTP 200 and a <code>results</code> array in request order, including duplicates. Each item includes the requested <code>city</code> and its <code>status</code>. A successful item has status 200 and the usual rate fields. An unmatched or ambiguous city has status 404 or 409 and an <code>error</code> message. Freshness fields appear once for the batch.</p>
       <h3>How locations are matched</h3>
       <p>A direct city match wins. If several jurisdictions share a city name, county and ZIP can help identify it. For an unrecognized city name, a valid county or ZIP requests the base county rate. This also applies to misspellings. An explicit county takes precedence when both hints resolve.</p>
       <ul>
@@ -92,7 +98,7 @@
       <table>
         <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
         <tbody>
-          <tr><th>400</th><td>Missing, invalid or unknown parameter, repeated county or ZIP, more than 20 city names, or a request body.</td></tr>
+          <tr><th>400</th><td>Missing, invalid or unknown parameter, a repeated hint key, a hint for a nonexistent city position, more than 20 city names, or a request body.</td></tr>
           <tr><th>404</th><td>Unknown route, unmatched city, or missing county mapping.</td></tr>
           <tr><th>405</th><td>Unsupported HTTP method.</td></tr>
           <tr><th>409</th><td>Ambiguous jurisdiction. Supply a county or verify the address with CDTFA.</td></tr>
@@ -107,27 +113,65 @@
     const form = document.getElementById("city-lookup");
     const preview = document.getElementById("request-preview");
     const requestUrl = document.getElementById("request-url");
+    const locations = document.getElementById("locations");
+    const addCity = document.getElementById("add-city");
+    const maxCities = 20;
+    for (const input of locations.querySelectorAll("input:disabled")) input.disabled = false;
 
-    // The preview and the browser's GET submission both use this event.
+    // Serialize the same rows for the address preview and the native GET submission.
     form.addEventListener("formdata", ({ formData }) => {
-      for (const name of ["county", "zip"]) {
-        const value = formData.get(name)?.trim();
-        if (value) formData.set(name, value);
-        else formData.delete(name);
+      for (const name of ["city", "county", "zip"]) formData.delete(name);
+      let position = 0;
+      for (const row of locations.children) {
+        const city = row.elements.city.value.trim();
+        if (!city && locations.childElementCount > 1) continue;
+        const county = row.elements.county.value.trim();
+        const zip = row.elements.zip.value.trim();
+        for (const name of city.split(",")) {
+          position++;
+          formData.append("city", name.trim());
+          const suffix = locations.childElementCount > 1 ? "." + position : "";
+          if (county) formData.set("county" + suffix, county);
+          if (zip) formData.set("zip" + suffix, zip);
+        }
       }
     });
-    document.getElementById("location-hints").disabled = false;
 
-    function updateRequestUrl() {
+    function updateForm() {
+      const params = new URLSearchParams(new FormData(form));
+      const count = params.getAll("city").length;
       const url = new URL(form.action);
-      url.search = new URLSearchParams(new FormData(form)).toString();
+      url.search = params.toString();
       requestUrl.textContent = url.href;
+      addCity.disabled = count >= maxCities || locations.childElementCount >= maxCities;
+      for (const [index, row] of Array.from(locations.children).entries()) {
+        row.setAttribute("aria-label", "Location " + (index + 1));
+        row.querySelector(".remove-location").hidden = locations.childElementCount === 1;
+        row.elements.city.setCustomValidity(count > maxCities ? "Enter up to 20 cities per request." : "");
+      }
     }
 
-    updateRequestUrl();
+    addCity.addEventListener("click", () => {
+      const row = locations.firstElementChild.cloneNode(true);
+      for (const input of row.querySelectorAll("input")) input.value = "";
+      locations.append(row);
+      updateForm();
+      row.elements.city.focus();
+    });
+    locations.addEventListener("click", event => {
+      if (!event.target.matches(".remove-location")) return;
+      const row = event.target.closest(".location");
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      updateForm();
+      next.elements.city.focus();
+    });
+
+    updateForm();
+    addCity.hidden = false;
     preview.hidden = false;
-    form.addEventListener("input", updateRequestUrl);
-    window.addEventListener("pageshow", updateRequestUrl);
+    form.addEventListener("input", updateForm);
+    window.addEventListener("pageshow", updateForm);
   </script>
 </body>
 </html>

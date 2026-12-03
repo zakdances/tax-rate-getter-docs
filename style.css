@@ -31,15 +31,16 @@ section { border-top: 1px solid var(--line); padding-top: 2rem; margin-top: 2.5r
 .route { display: flex; align-items: center; gap: .7rem; }
 .route b { background: #d8eae0; color: #094b40; font-size: .79rem; letter-spacing: .04em; padding: .12rem .5rem; border-radius: .2rem; }
 form { margin: 1.6rem 0; }
-.lookup-fields, #location-hints { display: grid; gap: .85rem 1rem; }
-.lookup-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1rem; }
-#location-hints { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; margin: 0; padding: 0; border: 0; }
-#location-hints:disabled { display: none; }
+.location { margin: 0; padding: 0; border: 0; min-width: 0; }
+.location + .location { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lookup-fields { display: grid; gap: .85rem 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.remove-location, #add-city { color: var(--accent); background: transparent; }
+.remove-location { margin-top: .5rem; }
+#add-city { margin-right: .4rem; }
 .lookup-fields label { min-width: 0; }
 .lookup-fields label span { font-weight: 400; }
 @media (max-width: 43rem) {
-  .lookup-fields, #location-hints { grid-template-columns: minmax(0, 1fr); }
-  #location-hints { grid-column: auto; }
+  .lookup-fields { grid-template-columns: minmax(0, 1fr); }
 }
 input, button { font: inherit; padding: .45rem .85rem; border: 1px solid #617873; border-radius: .25rem; }
 .lookup-fields input { display: block; width: 100%; margin-top: .25rem; font-weight: 400; }
