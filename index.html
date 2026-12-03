@@ -22,9 +22,13 @@
     <section id="rate">
       <h2>City rate lookup</h2>
       <p class="route"><b>GET</b> <code>/v1/rate</code></p>
-      <form method="get" action="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate">
+      <form id="city-lookup" method="get" action="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate">
         <label for="city">Try a city</label>
         <div><input id="city" name="city" value="Oakland" maxlength="100" required><button type="submit">Get JSON</button></div>
+        <p id="request-preview" hidden>
+          <strong>Request URL</strong>
+          <code class="base" id="request-url"></code>
+        </p>
       </form>
       <table>
         <caption>Query parameters</caption>
@@ -82,5 +86,21 @@
       </table>
     </section>
   </main>
+  <script type="module">
+    const form = document.getElementById("city-lookup");
+    const preview = document.getElementById("request-preview");
+    const requestUrl = document.getElementById("request-url");
+
+    function updateRequestUrl() {
+      const url = new URL(form.action);
+      url.search = new URLSearchParams(new FormData(form)).toString();
+      requestUrl.textContent = url.href;
+    }
+
+    updateRequestUrl();
+    preview.hidden = false;
+    form.addEventListener("input", updateRequestUrl);
+    window.addEventListener("pageshow", updateRequestUrl);
+  </script>
 </body>
 </html>
