@@ -24,7 +24,16 @@
       <p class="route"><b>GET</b> <code>/v1/rate</code></p>
       <form id="city-lookup" method="get" action="https://us-west2-southbayaor-422114.cloudfunctions.net/caTaxRates/v1/rate">
         <label for="city">Try a city</label>
-        <div><input id="city" name="city" value="Oakland" maxlength="100" required><button type="submit">Get JSON</button></div>
+        <input id="city" name="city" value="Oakland" maxlength="100" required>
+        <fieldset id="location-hints" aria-label="Optional location details" disabled>
+          <label>County (optional)
+            <input name="county" placeholder="Alameda County" maxlength="100">
+          </label>
+          <label>ZIP (optional)
+            <input name="zip" placeholder="94546 or 90292-5123" maxlength="10">
+          </label>
+        </fieldset>
+        <button type="submit">Get JSON</button>
         <p id="request-preview" hidden>
           <strong>Request URL</strong>
           <code class="base" id="request-url"></code>
@@ -90,6 +99,16 @@
     const form = document.getElementById("city-lookup");
     const preview = document.getElementById("request-preview");
     const requestUrl = document.getElementById("request-url");
+
+    // The preview and the browser's GET submission both use this event.
+    form.addEventListener("formdata", ({ formData }) => {
+      for (const name of ["county", "zip"]) {
+        const value = formData.get(name)?.trim();
+        if (value) formData.set(name, value);
+        else formData.delete(name);
+      }
+    });
+    document.getElementById("location-hints").disabled = false;
 
     function updateRequestUrl() {
       const url = new URL(form.action);

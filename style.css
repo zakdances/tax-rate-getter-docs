@@ -31,9 +31,11 @@ section { border-top: 1px solid var(--line); padding-top: 2rem; margin-top: 2.5r
 .route { display: flex; align-items: center; gap: .7rem; }
 .route b { background: #d8eae0; color: #094b40; font-size: .79rem; letter-spacing: .04em; padding: .12rem .5rem; border-radius: .2rem; }
 form { margin: 1.6rem 0; }
-form div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem; }
+form fieldset { display: flex; flex-wrap: wrap; gap: .75rem 1rem; min-width: 0; margin: .75rem 0; padding: 0; border: 0; }
+form fieldset:disabled { display: none; }
+form fieldset label { max-width: 100%; }
 input, button { font: inherit; padding: .45rem .85rem; border: 1px solid #617873; border-radius: .25rem; }
-input { width: min(18rem, 100%); }
+input { display: block; width: min(18rem, 100%); margin-top: .25rem; font-weight: 400; }
 button { cursor: pointer; background: var(--accent); color: white; }
 table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 caption { margin-bottom: .45rem; }
